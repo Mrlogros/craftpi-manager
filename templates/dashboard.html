@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CraftPi Manager - Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        function copiarIP() {
+            var ipText = document.getElementById("server-ip").innerText;
+            navigator.clipboard.writeText(ipText).then(function() {
+                alert("IP copiada al portapapeles: " + ipText);
+            });
+        }
+
+        function insertarMacro(cmd) {
+            var inputCmd = document.querySelector('input[name="comando"]');
+            if (inputCmd) {
+                inputCmd.value = cmd;
+                inputCmd.focus();
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", function() {
+            var terminal = document.querySelector(".log-terminal");
+            if (terminal) {
+                terminal.scrollTop = terminal.scrollHeight;
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header Principal Estilo Mockup -->
+        <header class="app-header" id="sec-dash">
+            <div class="brand-wrap">
+                <div class="brand-icon">⛏️</div>
+                <div class="brand-titles">
+                    <h1>CraftPi</h1>
+                    <p>DASHBOARD // ARM C++ &amp; FLASK</p>
+                </div>
+            </div>
+            <div class="header-right">
+                {% if online %}
+                    <div class="tps-pill">
+                        <span class="status-dot"></span> 20.0 TPS
+                    </div>
+                {% else %}
+                    <div class="tps-pill offline-pill">
+                        <span class="status-dot"></span> HALTED
+                    </div>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Barra de Sesión y Estado -->
+        <div class="top-bar">
+            <div class="user-meta">
+                <span class="meta-tag">OPERADOR: <strong>{{ session['user'] }}</strong></span>
+                <span class="meta-tag">PRIVILEGIO: <span class="role-chip">{{ session['rol_nombre'] }}</span></span>
+            </div>
+            <div class="session-actions">
+                <div>
+                    {% if online %}
+                        <span class="badge online">🟢 EN LÍNEA</span>
+                    {% else %}
+                        <span class="badge offline">🔴 APAGADO</span>
+                    {% endif %}
+                </div>
+                <a href="/logout" class="btn-logout">Cerrar Sesión ↪</a>
+            </div>
+        </div>
+
+        {% if msg %}
+            <div class="alert {{ 'alert-ok' if ok else 'alert-err' }}">{{ msg }}</div>
+        {% endif %}
+
+        <div class="grid">
+            <!-- Hero Card: Conexión IP -->
+            <div class="card full-width hero-node-card accent-green">
+                <div class="hero-top-meta">
+                    {% if online %}
+                        <span class="node-status-line is-online">■ ONLINE • NODE RPI-ARM64</span>
+                    {% else %}
+                        <span class="node-status-line is-offline">■ OFFLINE • NODE STANDBY</span>
+                    {% endif %}
+                    <span class="sys-tag">MINECRAFT SERVER</span>
+                </div>
+
+                <div class="realm-title">CRAFTPI REALM SMP</div>
+
+                <div class="ip-box">
+                    <div class="ip-address-wrap">
+                        <span>📡 <strong>IP para unirse:</strong></span>
+                        <code id="server-ip">{{ server_ip }}</code>
+                    </div>
+                    <button type="button" class="btn-copy" onclick="copiarIP()">📋 Copiar IP</button>
+                </div>
+            </div>
+
+            <!-- Telemetría de la Raspberry Pi -->
+            <div class="card full-width">
+                <div class="card-header-row">
+                    <h3>📊 Telemetría de la Raspberry Pi</h3>
+                    <span class="sys-tag">BCM2712 // REALTIME</span>
+                </div>
+                <div class="telemetry-grid">
+                    <!-- Temperatura CPU -->
+                    <div class="telemetry-item">
+                        <div class="telemetry-head">
+                            <span><b class="sq-cyan">■</b> TEMP CPU</span>
+                            <span>THERMAL</span>
+                        </div>
+                        <div class="telemetry-value">{{ telemetria.temp }}</div>
+                        <div class="segment-bar cyan-segments">
+                            <span class="lit"></span><span class="lit"></span><span class="lit"></span>
+                            <span class="lit"></span><span class="lit"></span><span class="lit"></span>
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="telemetry-foot">
+                            <span>ARM Cortex</span>
+                            <span>Optimal</span>
+                        </div>
+                    </div>
+
+                    <!-- Memoria RAM -->
+                    <div class="telemetry-item">
+                        <div class="telemetry-head">
+                            <span><b class="sq-green">■</b> RAM HEAP</span>
+                            <span>MEMORY</span>
+                        </div>
+                        <div class="telemetry-value">{{ telemetria.ram }}</div>
+                        <div class="segment-bar green-segments">
+                            <span class="lit"></span><span class="lit"></span><span class="lit"></span>
+                            <span class="lit"></span><span class="lit"></span><span class="lit"></span>
+                            <span class="lit"></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="telemetry-foot">
+                            <span>JVM G1GC</span>
+                            <span>Allocated</span>
+                        </div>
+                    </div>
+
+                    <!-- Almacenamiento -->
+                    <div class="telemetry-item">
+                        <div class="telemetry-head">
+                            <span><b class="sq-amber">■</b> STORAGE</span>
+                            <span>DISK FS</span>
+                        </div>
+                        <div class="telemetry-value">{{ telemetria.disco }}</div>
+                        <div class="segment-bar amber-segments">
+                            <span class="lit"></span><span class="lit"></span><span class="lit"></span>
+                            <span class="lit"></span><span></span><span></span>
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="telemetry-foot">
+                            <span>EXT4 Partition</span>
+                            <span>Mounted</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ciclo de Vida del Servidor -->
+            <div class="card accent-green">
+                <div class="card-header-row">
+                    <h3>⚡ Ciclo de Vida del Servidor</h3>
+                    <span class="sys-tag">LVL 3 REQ</span>
+                </div>
+                <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    Control directo del demonio de ejecución del servidor en segundo plano.
+                </p>
+                {% if not online %}
+                    <form method="POST" action="/iniciar_servidor">
+                        <button type="submit" class="btn-success" style="padding: 15px;">
+                            ▶️ Iniciar Servidor
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="/detener_servidor">
+                        <button type="submit" class="btn-danger" style="width: 100%; font-size: 0.88rem; padding: 15px;">
+                            ⏹️ Apagar Servidor (HALT)
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <!-- Reglas y Archivos C++ (Tactical Ops) -->
+            <div class="card accent-amber" id="sec-players">
+                <div class="card-header-row">
+                    <h3>🛡️ Operaciones Tácticas &amp; C++</h3>
+                    <span class="sys-tag">BRIDGE</span>
+                </div>
+                <form method="GET" action="/gestionar_mods">
+                    <button type="submit" class="btn-tactical">
+                        <span>📁 Abrir Gestor de Mods (.jar)</span>
+                        <span class="sys-tag" style="color: var(--neon-cyan);">LVL 2</span>
+                    </button>
+                </form>
+                <form method="GET" action="/consultar_estado">
+                    <button type="submit" class="btn-warning" style="margin-top: 10px;">
+                        🔍 Inspeccionar Registro Binario (.dat)
+                    </button>
+                </form>
+            </div>
+
+            <!-- Personalización MOTD e Ícono -->
+            <div class="card full-width" id="sec-config">
+                <div class="card-header-row">
+                    <h3>🎨 Personalización del Servidor (MOTD e Ícono)</h3>
+                    <span class="sys-tag">SERVER.PROPERTIES</span>
+                </div>
+                <div class="subcard-grid">
+                    <form method="POST" action="/guardar_motd" class="subcard-form">
+                        <div>
+                            <label-title>💬 Mensaje del Día (MOTD)</label-title>
+                            <input type="text" name="motd" value="{{ motd_actual }}" placeholder="Ej: ¡Bienvenidos a CraftPi!" required>
+                        </div>
+                        <button type="submit" class="btn-success" style="margin-top: 10px;">
+                            💾 Actualizar MOTD
+                        </button>
+                    </form>
+
+                    <form method="POST" action="/subir_icono" enctype="multipart/form-data" class="subcard-form">
+                        <div>
+                            <label-title>🖼️ Ícono del Servidor (PNG, 64x64 px)</label-title>
+                            <input type="file" name="icon_file" accept=".png" required>
+                        </div>
+                        <button type="submit" class="btn-warning" style="margin-top: 10px;">
+                            ⬆️ Cambiar server-icon.png
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Gestor de Mods -->
+            {% if ver_mods %}
+            <div class="card full-width accent-green" id="sec-mods">
+                <div class="card-header-row">
+                    <h3>📁 Gestor de Archivos de Mods (`/mods/`)</h3>
+                    <span class="sys-tag">MODLOADER</span>
+                </div>
+
+                <form method="POST" action="/subir_mod" enctype="multipart/form-data" class="subcard-form" style="margin-bottom: 18px;">
+                    <label-title>➕ Subir nuevo paquete Mod (.jar)</label-title>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <input type="file" name="file" accept=".jar" required style="flex: 1; min-width: 220px; margin: 0;">
+                        <button type="submit" class="btn-success" style="width: auto; min-width: 210px; margin: 0;">
+                            ⬆️ + Upload Mod (.JAR)
+                        </button>
+                    </div>
+                </form>
+
+                <table class="file-table">
+                    <thead>
+                        <tr>
+                            <th>Módulo / Archivo .JAR</th>
+                            <th>Peso en Disco</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in lista_mods %}
+                        <tr>
+                            <td>
+                                📦 {{ m.nombre }}
+                                <span class="mod-status-pill">■ ENABLED</span>
+                            </td>
+                            <td style="color: var(--text-secondary);">{{ m.tamano }} MB</td>
+                            <td>
+                                <form method="POST" action="/eliminar_mod" style="margin:0; display: inline;">
+                                    <input type="hidden" name="filename" value="{{ m.nombre }}">
+                                    <button type="submit" class="btn-danger" onclick="return confirm('¿Seguro que deseas eliminar {{ m.nombre }}?')">
+                                        🗑️ Eliminar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" style="text-align: center; color: var(--text-secondary); border-left-color: var(--border-dim);">
+                                No hay mods instalados actualmente en <code>/mods/</code>.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            <!-- Registro Binario C++ -->
+            {% if estado_datos %}
+            <div class="card full-width accent-amber">
+                <div class="card-header-row">
+                    <h3>📦 Datos Persistidos en Registro Binario (C++)</h3>
+                    <span class="sys-tag">JUGADORES.DAT</span>
+                </div>
+                <table class="file-table">
+                    <tbody>
+                        <tr>
+                            <td><strong>👤 Usuario:</strong> <span style="color: var(--neon-cyan);">{{ estado_datos.nick }}</span></td>
+                            <td style="text-align: left;"><strong>🔑 Rol ID:</strong> {{ estado_datos.rolId }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>❤️ Salud Inicial:</strong> <span style="color: var(--neon-green);">{{ estado_datos.corazones }} HP</span></td>
+                            <td style="text-align: left;"><strong>🎮 Modo Juego:</strong> {{ estado_datos.modoJuego }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>🛡️ Estatus Ban:</strong> <span style="color: var(--neon-amber);">{{ estado_datos.estaBaneado }}</span></td>
+                            <td style="text-align: left;"><strong>💾 Origen Binario:</strong> <code>jugadores.dat</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            <!-- Consola de Salida e Inyección de Comandos -->
+            <div class="card full-width terminal-card accent-green" id="sec-console">
+                <div class="card-header-row">
+                    <h3>💻 Server Terminal // STDOUT &amp; STDIN</h3>
+                    <span class="sys-tag">LIVE FEED</span>
+                </div>
+
+                <div class="terminal-topbar">
+                    <div class="tty-title">
+                        <span class="status-dot"></span> TTY.LIVE // MINECRAFT.LOG
+                    </div>
+                    <div class="tty-badges">
+                        <span class="tty-chip active">ALL LOGS</span>
+                        <span class="tty-chip">UTF-8</span>
+                    </div>
+                </div>
+
+                <div class="log-terminal">{{ logs }}</div>
+
+                <!-- Quick Macros (Tap to insert command) -->
+                <div class="macros-header">
+                    <span>⚡ Quick Macros</span>
+                    <span style="color: var(--neon-cyan);">Tap para insertar comando</span>
+                </div>
+                <div class="macros-grid">
+                    <button type="button" class="macro-btn" onclick="insertarMacro('say ¡Aviso del servidor!')">📢 /say</button>
+                    <button type="button" class="macro-btn" onclick="insertarMacro('list')">👥 /list</button>
+                    <button type="button" class="macro-btn" onclick="insertarMacro('save-all')">💾 /save-all</button>
+                    <button type="button" class="macro-btn" onclick="insertarMacro('weather clear')">☀️ /weather clear</button>
+                    <button type="button" class="macro-btn" onclick="insertarMacro('time set day')">🌅 /time set day</button>
+                    <button type="button" class="macro-btn" onclick="insertarMacro('whitelist list')">📋 /whitelist</button>
+                </div>
+
+                <form method="POST" action="/enviar_comando">
+                    <div class="stdin-box">
+                        <span class="stdin-prompt">&gt;</span>
+                        <input type="text" name="comando" placeholder="Escribe un comando de Minecraft (ej. say, op, whitelist)..." required>
+                        <button type="submit" class="btn-success">SEND ↵</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Navegación Inferior (Estilo Mockups) -->
+    <nav class="bottom-dock">
+        <a href="#sec-dash" class="dock-item active">
+            <span class="dock-icon">⊞</span>
+            <span>Dash</span>
+        </a>
+        <a href="#sec-console" class="dock-item">
+            <span class="dock-icon">🖳</span>
+            <span>Console</span>
+        </a>
+        <a href="/gestionar_mods#sec-mods" class="dock-item">
+            <span class="dock-icon">📁</span>
+            <span>Mods</span>
+        </a>
+        <a href="/consultar_estado#sec-players" class="dock-item">
+            <span class="dock-icon">👥</span>
+            <span>Players</span>
+        </a>
+        <a href="#sec-config" class="dock-item">
+            <span class="dock-icon">⚙️</span>
+            <span>Config</span>
+        </a>
+    </nav>
+</body>
+</html>

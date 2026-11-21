@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CraftPi Manager - Acceso</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        function togglePassField() {
+            var rol = document.getElementById("rol_select").value;
+            document.getElementById("pass_group").style.display = (rol === "2" || rol === "3") ? "block" : "none";
+        }
+    </script>
+</head>
+<body>
+    <div class="container login-wrapper">
+        <div class="app-header" style="width: 100%; max-width: 430px;">
+            <div class="brand-wrap">
+                <div class="brand-icon">⛏️</div>
+                <div class="brand-titles">
+                    <h1>CraftPi</h1>
+                    <p>ARM HYBRID NODE // AUTH</p>
+                </div>
+            </div>
+            <div class="tps-pill">
+                <span class="status-dot"></span> RPI-NODE
+            </div>
+        </div>
+
+        <div class="login-card">
+            <div class="card-header-row" style="margin-bottom: 20px;">
+                <h2 style="font-size: 1.25rem;">Autenticación de Operador</h2>
+                <span class="sys-tag">SSH / WEB</span>
+            </div>
+
+            {% if login_error %}
+                <div class="alert alert-err">⚠️ {{ login_error }}</div>
+            {% endif %}
+
+            <form method="POST" action="/login">
+                <div class="field-group">
+                    <label class="field-label">Identificador (Nick / Usuario)</label>
+                    <input type="text" name="username" placeholder="Ej: CyberMiner" required>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Nivel de Privilegio (Rol)</label>
+                    <select name="rol_id" id="rol_select" onchange="togglePassField()">
+                        <option value="0">Nivel 0 — Jugador Normal</option>
+                        <option value="1">Nivel 1 — Moderador</option>
+                        <option value="2">Nivel 2 — Arquitecto (Mods)</option>
+                        <option value="3">Nivel 3 — LíderHost (Admin)</option>
+                    </select>
+                </div>
+
+                <div id="pass_group" class="field-group" style="display: none;">
+                    <label class="field-label" style="color: var(--neon-amber);">🔐 Clave de Seguridad Requerida</label>
+                    <input type="password" name="password" placeholder="Contraseña de Host/Admin">
+                </div>
+
+                <button type="submit" class="btn-success" style="margin-top: 14px; padding: 14px;">
+                    ⚡ Iniciar Sesión en Consola
+                </button>
+            </form>
+
+            <p style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); text-align: center; margin-top: 18px;">
+                Sistema de Gestión Híbrido ARM (C++ / Python / Flask)
+            </p>
+        </div>
+    </div>
+</body>
+</html>
