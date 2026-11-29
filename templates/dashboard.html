@@ -5,6 +5,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CraftPi Manager - Dashboard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .players-online-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .player-skin-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-dim, rgba(255, 255, 255, 0.12));
+        }
+        .player-avatar-img {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            image-rendering: pixelated;
+            flex-shrink: 0;
+            background: rgba(0, 0, 0, 0.35);
+        }
+        .player-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .player-nick {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--neon-cyan, #5ce1e6);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .player-state {
+            font-size: 0.72rem;
+            color: var(--neon-green, #4ade80);
+        }
+        .player-fallback-badge {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .backup-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .backup-info {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+        }
+    </style>
     <script>
         function copiarIP() {
             var ipText = document.getElementById("server-ip").innerText;
@@ -19,6 +84,13 @@
                 inputCmd.value = cmd;
                 inputCmd.focus();
             }
+        }
+
+        function skinErrorFallback(imgEl) {
+            var badge = document.createElement("span");
+            badge.className = "player-fallback-badge";
+            badge.innerText = "👾";
+            imgEl.replaceWith(badge);
         }
 
         window.addEventListener("DOMContentLoaded", function() {
@@ -96,6 +168,41 @@
                     </div>
                     <button type="button" class="btn-copy" onclick="copiarIP()">📋 Copiar IP</button>
                 </div>
+            </div>
+
+            <!-- Jugadores en Línea con Cara de Skin -->
+            <div class="card full-width" id="sec-online-players">
+                <div class="card-header-row">
+                    <h3>👥 Jugadores en el Servidor</h3>
+                    <span class="sys-tag">{{ jugadores_conectados|length if jugadores_conectados else 0 }} ONLINE</span>
+                </div>
+
+                {% if jugadores_conectados and jugadores_conectados|length > 0 %}
+                    <div class="players-online-grid">
+                        {% for jugador in jugadores_conectados %}
+                        <div class="player-skin-card">
+                            <img
+                                class="player-avatar-img"
+                                src="https://minotar.net/avatar/{{ jugador }}/64"
+                                alt="Skin de {{ jugador }}"
+                                onerror="skinErrorFallback(this)"
+                            >
+                            <div class="player-meta">
+                                <span class="player-nick">{{ jugador }}</span>
+                                <span class="player-state">● Conectado</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 6px 0 0 0;">
+                        {% if online %}
+                            No hay jugadores conectados en este momento.
+                        {% else %}
+                            Servidor apagado — sin jugadores conectados.
+                        {% endif %}
+                    </p>
+                {% endif %}
             </div>
 
             <!-- Telemetría de la Raspberry Pi -->
@@ -202,6 +309,64 @@
                         🔍 Inspeccionar Registro Binario (.dat)
                     </button>
                 </form>
+            </div>
+
+            <!-- Respaldos del Mundo -->
+            <div class="card full-width accent-amber" id="sec-backups">
+                <div class="card-header-row">
+                    <h3>💾 Respaldos del Mundo (.TAR.GZ)</h3>
+                    <span class="sys-tag">LVL 2 REQ</span>
+                </div>
+
+                <div class="backup-toolbar">
+                    <div class="backup-info">
+                        Mundo activo: <strong><code>{{ mundo_actual }}</code></strong> · Destino: <code>~/craftpi/backups/worlds/</code>
+                    </div>
+                    <form method="POST" action="/crear_respaldo_mundo" style="margin: 0;">
+                        <button type="submit" class="btn-success" style="width: auto; padding: 10px 18px;">
+                            📦 Crear Respaldo Ahora
+                        </button>
+                    </form>
+                </div>
+
+                <table class="file-table">
+                    <thead>
+                        <tr>
+                            <th>Archivo de Respaldo</th>
+                            <th>Fecha</th>
+                            <th>Peso</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in respaldos_mundo %}
+                        <tr>
+                            <td>🗜️ {{ b.nombre }}</td>
+                            <td style="color: var(--text-secondary);">{{ b.fecha }}</td>
+                            <td style="color: var(--text-secondary);">{{ b.tamano }} MB</td>
+                            <td>
+                                <form method="POST" action="/restaurar_respaldo_mundo" style="margin: 0; display: inline;">
+                                    <input type="hidden" name="backup_file" value="{{ b.nombre }}">
+                                    <button
+                                        type="submit"
+                                        class="btn-warning"
+                                        {% if online %}disabled title="Apaga el servidor primero para restaurar"{% endif %}
+                                        onclick="return confirm('¿Restaurar {{ b.nombre }}? Esto reemplazará la carpeta actual del mundo.')"
+                                    >
+                                        ♻️ Restaurar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-secondary); border-left-color: var(--border-dim);">
+                                Aún no hay respaldos guardados en <code>~/craftpi/backups/worlds/</code>.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
 
             <!-- Personalización MOTD e Ícono -->
