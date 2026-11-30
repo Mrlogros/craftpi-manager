@@ -131,8 +131,8 @@ craftpi-manager/
 | Integrante | Usuario GitHub | Módulos bajo su responsabilidad |
 | :--- | :--- | :--- |
 | **Carlos Alberto Vazquez Peraza** | `@Mrlogros` | Arquitectura C++ (`engine.h/.cpp`), puente `CTypes`, Frontend (HTML/CSS) y gestión de Linux (Tailscale, bash). |
-| **[Nombre Compañero 2]** | `@[UsuarioGithub]` | Lógica de Python (`app.py`), telemetría, sistema de backups y validación de expresiones regulares. |
-| **[Nombre Compañero 3]** | `@[UsuarioGithub]` | Documentación, pruebas de resiliencia (Unit Tests), control de Git y validación de seguridad de inputs. |
+| **Juan Manuel Gaona Serrano** | `@juangaona712` | Lógica de Python (`app.py`), telemetría, sistema de backups y validación de expresiones regulares. |
+| **Brandon Saúl Ruvalcaba Pérez Oliva** | `@Saul 67` | Documentación, pruebas de resiliencia (Unit Tests), control de Git y validación de seguridad de inputs. |
 
 *(Nota: Editar esta tabla con los integrantes exactos de tu equipo).*
 
