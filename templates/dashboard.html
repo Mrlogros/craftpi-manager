@@ -93,6 +93,19 @@
             imgEl.replaceWith(badge);
         }
 
+        function prepararSubidaModpack() {
+            var btn = document.getElementById("btn-update-modpack");
+            var status = document.getElementById("upload-modpack-status");
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = "⏳ Subiendo y actualizando modpack...";
+            }
+            if (status) {
+                status.style.display = "block";
+            }
+            return true;
+        }
+
         window.addEventListener("DOMContentLoaded", function() {
             var terminal = document.querySelector(".log-terminal");
             if (terminal) {
@@ -367,6 +380,41 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Actualización de Modpack Actual (Conserva Mundo) -->
+            <div class="card full-width accent-green" id="sec-modpack-update">
+                <div class="card-header-row">
+                    <h3>🚀 Actualizar Modpack Actual (Server Pack .ZIP)</h3>
+                    <span class="sys-tag">LVL 3 REQ</span>
+                </div>
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;">
+                    Crea automáticamente un respaldo de <strong><code>{{ mundo_actual }}</code></strong>, reemplaza <code>mods/</code>, <code>config/</code>, <code>kubejs/</code> y scripts del servidor con el nuevo Server Pack de CurseForge, y conserva tu mundo y configuración intactos.
+                </p>
+
+                <form method="POST" action="/actualizar_modpack" enctype="multipart/form-data" class="subcard-form" onsubmit="return prepararSubidaModpack();">
+                    <label-title>📦 Seleccionar Server Pack de CurseForge (.zip)</label-title>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <input type="file" name="modpack_zip" accept=".zip" required style="flex: 1; min-width: 240px; margin: 0;" {% if online %}disabled{% endif %}>
+                        <button
+                            id="btn-update-modpack"
+                            type="submit"
+                            class="btn-success"
+                            style="width: auto; min-width: 230px; margin: 0;"
+                            {% if online %}disabled title="Apaga el servidor primero para actualizar el modpack"{% endif %}
+                        >
+                            ⬆️ Respaldar y Actualizar Modpack
+                        </button>
+                    </div>
+                    {% if online %}
+                        <p style="font-size: 0.78rem; color: var(--neon-amber); margin: 8px 0 0 0;">
+                            ⚠️ El servidor está encendido. Apágalo primero desde "Ciclo de Vida del Servidor" para habilitar la actualización.
+                        </p>
+                    {% endif %}
+                    <p id="upload-modpack-status" style="display: none; font-size: 0.8rem; color: var(--neon-cyan); margin: 10px 0 0 0;">
+                        ⏳ Subiendo archivo y extrayendo en la Raspberry Pi... No cierres ni recargues esta pestaña hasta que termine.
+                    </p>
+                </form>
             </div>
 
             <!-- Personalización MOTD e Ícono -->

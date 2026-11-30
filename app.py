@@ -1,8 +1,9 @@
 from flask import Flask, render_template, request, redirect, url_for, session
-from modules import cpp_bridge, telemetry, mc_control, world_backups
+from modules import cpp_bridge, telemetry, mc_control, world_backups, modpack_manager
 
 app = Flask(__name__)
 app.secret_key = 'clave_secreta_craftpi'
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024 * 1024  # Límite de 2 GB para Server Packs
 HOST_PASSWORD = "craftpiadmin"
 
 ROLES = {0: "Jugador Normal", 1: "Moderador", 2: "Arquitecto", 3: "LíderHost"}
@@ -123,6 +124,17 @@ def restaurar_respaldo_mundo():
         msg = f"✅ {detalle}" if exito else f"❌ {detalle}"
         return render_dashboard(msg=msg, ok=exito)
     return render_dashboard(msg="❌ Permiso denegado por Motor C++: Se requiere rol Arquitecto (Nivel 2) o superior.", ok=False)
+
+
+@app.route('/actualizar_modpack', methods=['POST'])
+def actualizar_modpack():
+    user, rol_id = session.get('user', ''), session.get('rol_id', 0)
+    if cpp_bridge.verificar_permiso(user, rol_id, 3):
+        archivo_zip = request.files.get('modpack_zip')
+        exito, detalle = modpack_manager.actualizar_modpack_desde_zip(archivo_zip)
+        msg = f"✅ {detalle}" if exito else f"❌ {detalle}"
+        return render_dashboard(msg=msg, ok=exito)
+    return render_dashboard(msg="❌ Permiso denegado por Motor C++: Se requiere rol LíderHost (Nivel 3).", ok=False)
 
 
 @app.route('/gestionar_mods')
