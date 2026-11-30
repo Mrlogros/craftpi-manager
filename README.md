@@ -137,8 +137,6 @@ craftpi-manager/
 | **Juan Manuel Gaona Serrano** | `@juangaona712` | Lógica de Python (`app.py`), telemetría, sistema de backups y validación de expresiones regulares. |
 | **Brandon Saúl Ruvalcaba Pérez Oliva** | `@Saul 67` | Documentación, pruebas de resiliencia (Unit Tests), control de Git y validación de seguridad de inputs. |
 
-*(Nota interna: Edita la tabla anterior con los nombres de tus compañeros de equipo y sus usuarios antes de entregar).*
-
 ---
 
 # 7. Verificación de Permisos de Colaborador
